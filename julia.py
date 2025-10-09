@@ -1,36 +1,63 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-def julia(c=-0.5251993 + 0.5251993j, width=800, height=600,
-          xmin=-1.5, xmax=1.5, ymin=-1.5, ymax=1.5, max_iter=200):
-    """
-        z_{n+1} = z_n^2 + c
-        с - фиксированое число из множества С
-    """
-    x = np.linspace(xmin, xmax, width)
-    y = np.linspace(ymin, ymax, height)
-    X, Y = np.meshgrid(x, y)
-    Z = X + 1j * Y
-    img = np.zeros(Z.shape, dtype=int)
-
+def julia(z, c, max_iter, threshold=2):
     for i in range(max_iter):
-        Z = Z**2 + c
-        mask = (np.abs(Z) > 2) & (img == 0)
-        img[mask] = i
+        z = z*z + c
+        if abs(z) > threshold:
+            return i  
+    return max_iter 
 
-    img[img == 0] = max_iter
+def create_julia_image(c_val, x_center, y_center, scale, width, height, max_iter, threshold=2):
+    img = np.zeros((height, width))
+    
+    x_min = x_center - scale * 1.5
+    x_max = x_center + scale * 1.5
+    y_min = y_center - scale * 1.5
+    y_max = y_center + scale * 1.5
+
+    for row in range(height):
+        for col in range(width):
+            real_part = x_min + (col / width) * (x_max - x_min)
+            imag_part = y_min + (row / height) * (y_max - y_min)
+            z = complex(real_part, imag_part)
+            
+            color = julia(z, c_val, max_iter, threshold)
+            
+            img[row, col] = color
     return img
 
-def plot_julia():
-    data = julia(max_iter=300)
-    plt.figure(figsize=(10, 8))
-    plt.imshow(data, extent=(-1.5, 1.5, -1.5, 1.5),
-               cmap='twilight', origin='lower')
-    plt.title("Множество Жюлиа (c = -0.5251993 + 0.5251993i)")
-    plt.xlabel("Re(z)")
-    plt.ylabel("Im(z)")
-    plt.colorbar(label="итерации до выхода")
+def plot_fractal(img, title, c_val, max_iter, scale):
+
+    plt.imshow(img, cmap='twilight_shifted', origin='lower',
+               extent=[img.min(), img.max(), img.min(), img.max()])
+    plt.colorbar(label='Количество итераций до "убегания"')
+    plt.title(f"{title}\nC={c_val}, Max Iterations={max_iter}, Scale={scale}")
+    plt.xlabel('Re(z)')
+    plt.ylabel('Im(z)')
     plt.show()
 
 if __name__ == "__main__":
-    plot_julia()
+    width, height = 800, 800  
+    x_center, y_center = 0.0, 0.0 
+
+    # Вариации C
+    julia_constants = [
+        complex(-0.5251993, 0.5251993), 
+        complex(0.285, 0.01),          
+        complex(-0.8, 0.156),        
+        complex(0, 1)            
+    ]
+
+    max_iterations_list = [50, 100, 200]
+
+    scales = [1.0, 1e-1, 1e-2]
+
+    for c_val in julia_constants:
+        for max_iter in max_iterations_list:
+            print(f"Генерирую множество Жюлиа для C={c_val}, Max Iterations={max_iter}")
+            for scale in scales:
+                julia_img = create_julia_image(c_val, x_center, y_center, scale, width, height, max_iter)
+                plot_fractal(julia_img, "Заполненное Множество Жюлиа", c_val, max_iter, scale)
+
+    print("Программа завершена")
