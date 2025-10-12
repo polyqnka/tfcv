@@ -1,76 +1,111 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
 
-def julia_point(z_initial, c, max_iter, threshold=2):
-    z = z_initial 
+
+n_iter_default = 150 
+xmin_default = -2.0
+xmax_default = 2.0
+ymin_default = -2.0
+ymax_default = 2.0
+
+n_points_x = 800 
+n_points_y = 800 
+escape_radius_default = 2.0 
+
+cmap_julia = plt.cm.get_cmap('viridis', 256) 
+
+def calculate_julia(z_start: complex, c_param: complex, max_iter: int, escape_radius: float) -> int:
+
+    z = z_start 
     for i in range(max_iter):
-        z = z*z + c
-        if abs(z) > threshold:
-            return i
+        z = z**2 + c_param 
+        if abs(z) > escape_radius:
+            return i 
     return max_iter 
 
-def create_julia_image(c_val, x_center, y_center, scale, width, height, max_iter, threshold=2):
-    
-    img = np.zeros((height, width))
-    
-    x_min = x_center - scale * 1.5 
-    x_max = x_center + scale * 1.5
-    y_min = y_center - scale * 1.5
-    y_max = y_center + scale * 1.5
 
-    for row in range(height):
-        for col in range(width):
-            real_part = x_min + (col / width) * (x_max - x_min)
-            imag_part = y_min + (row / height) * (y_max - y_min)
-            z_initial = complex(real_part, imag_part)
-            
-            iterations = julia_point(z_initial, c_val, max_iter, threshold)
-            
-            img[row, col] = iterations
-    return img
+def plot_julia_fractal(c_constant: complex, points_x: int, points_y: int, 
+                       domain: tuple, iters: int, escape_r: float) -> None:
 
-def plot_fractal(img, title, c_val, x_center, y_center, scale, max_iter):
+    m = np.zeros((points_y, points_x))
+    
+    xmin, xmax, ymin, ymax = domain
+    
+    X_points = np.linspace(xmin, xmax, points_x)
+    Y_points = np.linspace(ymin, ymax, points_y)
+    
+    for iy, y in enumerate(Y_points): 
+        for ix, x in enumerate(X_points): 
+            z_for_pixel = x + y*1j 
+            
+            iterations = calculate_julia(z_for_pixel, c_constant, iters, escape_r)
+            m[iy, ix] = iterations 
+
     plt.figure(figsize=(10, 8))
-    plt.imshow(img, cmap='twilight_shifted', origin='lower',
-               extent=[x_center - scale * 1.5, x_center + scale * 1.5, 
-                       y_center - scale * 1.5, y_center + scale * 1.5]) 
+    plt.imshow(m, cmap=cmap_julia, origin='lower', extent=[xmin, xmax, ymin, ymax],
+               vmin=0, vmax=iters) 
     plt.colorbar(label='Количество итераций до "убегания"')
-    plt.title(f"{title}\nC={c_val}, Center=({x_center:.4f}, {y_center:.4f}), Scale={scale}, Max Iterations={max_iter}")
-    plt.xlabel('Re(z)')
-    plt.ylabel('Im(z)')
+    plt.title(f"Множество Жюлиа для c = {c_constant} (Max Iterations={iters}, Escape Radius={escape_r})")
+    plt.xlabel('Re(z_0)')
+    plt.ylabel('Im(z_0)')
+    plt.axis('on') 
     plt.tight_layout()
     plt.show()
 
-if __name__ == "__main__":
-    width, height = 800, 800 
-    
-    max_iterations_list = [50, 150, 300]
 
-    julia_constants = [
-        {"c_val": complex(-0.5251993, 0.5251993), "description": "Симметричная Жюлиа"}, 
-        {"c_val": complex(0.285, 0.01),          "description": "Классическая Жюлиа"},          
-        {"c_val": complex(-0.8, 0.156),          "description": "Спиралевидная Жюлиа"},        
-        {"c_val": complex(0, 1),                 "description": "Асимметричная Жюлиа"}           
-    ]
+print('Настройка параметров для множества Жюлиа:')
 
-    julia_views = [
-        {"center_x": 0.0, "center_y": 0.0, "scale": 1.0, "description_suffix": "Общий вид"},
-        {"center_x": 0.0, "center_y": 0.0, "scale": 0.1, "description_suffix": "Приближение (x10)"},
-        {"center_x": 0.0, "center_y": 0.0, "scale": 0.01, "description_suffix": "Глубокое приближение (x100)"},
-    ]
+print('\nВведите комплексную константу c для множества Жюлиа :')
+print('  (по умолчанию: -0.74543 + 0.11301j)')
+c_input_str = input()
+try:
+    if len(c_input_str) == 0:
+        c_constant = complex(-0.74543, 0.11301) 
+    else:
+        c_constant = complex(c_input_str)
+except ValueError:
+    print("Ошибка при разборе комплексного числа. Использую значение по умолчанию.")
+    c_constant = complex(-0.74543, 0.11301)
 
-    for c_item in julia_constants:
-        c_val = c_item["c_val"]
-        c_desc = c_item["description"]
-        
-        print(f"Генерирую множество Жюлиа для C={c_val} ({c_desc})")
-        for max_iter in max_iterations_list:
-            for view in julia_views:
-                x_c, y_c, sc = view["center_x"], view["center_y"], view["scale"]
-                view_desc = view["description_suffix"]
-                
-                print(f"   Max Iterations={max_iter}, Scale={sc}, View: {view_desc}")
-                julia_img = create_julia_image(c_val, x_c, y_c, sc, width, height, max_iter)
-                plot_fractal(julia_img, f"Множество Жюлиа: {c_desc} - {view_desc}", c_val, x_c, y_c, sc, max_iter)
 
-    print("\nГенерация всех визуализаций множества Жюлиа завершена.")
+print(f'\nВведите максимальное количество итераций (по умолчанию {n_iter_default}):')
+n_iter_input = input()
+n_iter = n_iter_default if len(n_iter_input) == 0 else int(n_iter_input)
+
+print(f'Введите радиус убегания R (по умолчанию {escape_radius_default}):')
+escape_r_input = input()
+escape_radius = escape_radius_default if len(escape_r_input) == 0 else float(escape_r_input)
+
+print(f'\nТекущие границы: Re от {xmin_default} до {xmax_default}, Im от {ymin_default} до {ymax_default}')
+print('Хотите изменить границы для приближения? (y/n, по умолчанию n):')
+change_bounds = input().strip().lower()
+
+current_xmin = xmin_default
+current_xmax = xmax_default
+current_ymin = ymin_default
+current_ymax = ymax_default
+
+if change_bounds == 'y':
+    print(f'Введите Re(z_0) min (по умолчанию {xmin_default}):')
+    xmin_input = input()
+    current_xmin = xmin_default if len(xmin_input) == 0 else float(xmin_input)
+
+    print(f'Введите Re(z_0) max (по умолчанию {xmax_default}):')
+    xmax_input = input()
+    current_xmax = xmax_default if len(xmax_input) == 0 else float(xmax_input)
+
+    print(f'Введите Im(z_0) min (по умолчанию {ymin_default}):')
+    ymin_input = input()
+    current_ymin = ymin_default if len(ymin_input) == 0 else float(ymin_input)
+
+    print(f'Введите Im(z_0) max (по умолчанию {ymax_default}):')
+    ymax_input = input()
+    current_ymax = ymax_default if len(ymax_input) == 0 else float(ymax_input)
+
+
+plot_julia_fractal(c_constant=c_constant, points_x=n_points_x, points_y=n_points_y, 
+                   domain=(current_xmin, current_xmax, current_ymin, current_ymax), 
+                   iters=n_iter, escape_r=escape_radius)
+
+print('Программа завершена.')

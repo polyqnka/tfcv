@@ -1,74 +1,97 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
 
-def mandelbrot_point(c, max_iter, escape_radius=2):
-    z = 0 + 0j
+
+n_iter_default = 100 
+xmin_default = -2.0
+xmax_default = 1.0
+ymin_default = -1.5
+ymax_default = 1.5
+
+n_points_x = 800 
+n_points_y = 800 
+escape_radius_default = 2.0 
+
+cmap_mandelbrot = plt.cm.get_cmap('magma_r', 256)
+
+def calculate_mandelbrot(c: complex, max_iter: int, escape_radius: float) -> int:
+
+    z = 0 + 0j 
     for i in range(max_iter):
-        z = z*z + c
+        z = z**2 + c  
         if abs(z) > escape_radius:
-            return i
+            return i 
     return max_iter 
 
-def create_mandelbrot_image(x_center, y_center, scale, width, height, max_iter, escape_radius=2):
 
-    img = np.zeros((height, width))
-
-    x_min = x_center - scale * 1.5 
-    x_max = x_center + scale * 1.5
-    y_min = y_center - scale * 1.5
-    y_max = y_center + scale * 1.5
-
-    for row in range(height):
-        for col in range(width):
-            real_c = x_min + (col / width) * (x_max - x_min)
-            imag_c = y_min + (row / height) * (y_max - y_min)
-            c = complex(real_c, imag_c)
+def plot_mandelbrot_fractal(points_x: int, points_y: int, 
+                            domain: tuple, iters: int, escape_r: float) -> None:
+    
+    m = np.zeros((points_y, points_x))
+    
+    xmin, xmax, ymin, ymax = domain
+    
+    X_points = np.linspace(xmin, xmax, points_x)
+    Y_points = np.linspace(ymin, ymax, points_y)
+    
+    for iy, y in enumerate(Y_points): 
+        for ix, x in enumerate(X_points):
+            c_for_pixel = x + y*1j 
             
-            iterations = mandelbrot_point(c, max_iter, escape_radius)
-            
-            img[row, col] = iterations
-    return img
-
-def plot_fractal(img, title, x_center, y_center, scale, max_iter):
+            iterations = calculate_mandelbrot(c_for_pixel, iters, escape_r)
+            m[iy, ix] = iterations
 
     plt.figure(figsize=(10, 8))
-    plt.imshow(img, cmap='magma', origin='lower',
-               extent=[x_center - scale * 1.5, x_center + scale * 1.5, 
-                       y_center - scale * 1.5, y_center + scale * 1.5])
+    plt.imshow(m, cmap=cmap_mandelbrot, origin='lower', extent=[xmin, xmax, ymin, ymax],
+               vmin=0, vmax=iters) 
     plt.colorbar(label='Количество итераций до "убегания"')
-    plt.title(f"{title}\nCenter=({x_center:.4f}, {y_center:.4f}), Scale={scale}, Max Iterations={max_iter}")
+    plt.title(f"Множество Мандельброта (Max Iterations={iters}, Escape Radius={escape_r})")
     plt.xlabel('Re(c)')
     plt.ylabel('Im(c)')
+    plt.axis('on')
     plt.tight_layout()
     plt.show()
 
-if __name__ == "__main__":
-    width, height = 800, 800  
 
-    max_iterations_list = [50, 150, 300]
+print('Настройка параметров для множества Мандельброта:')
 
+print(f'Введите максимальное количество итераций (по умолчанию {n_iter_default}):')
+n_iter_input = input()
+n_iter = n_iter_default if len(n_iter_input) == 0 else int(n_iter_input)
 
-    mandelbrot_views = [
-        {"center_x": -0.5, "center_y": 0.0, "scale": 1.0, "description": "Полное множество"},
-        
-        {"center_x": -0.745, "center_y": 0.113, "scale": 0.1, "description": "Долина морского конька (увеличение 1)"},
-        {"center_x": -0.745, "center_y": 0.113, "scale": 0.01, "description": "Долина морского конька (увеличение 2)"},
-        {"center_x": -0.745, "center_y": 0.113, "scale": 0.001, "description": "Долина морского конька (увеличение 3)"},
+print(f'Введите радиус убегания R (по умолчанию {escape_radius_default}):')
+escape_r_input = input()
+escape_radius = escape_radius_default if len(escape_r_input) == 0 else float(escape_r_input)
 
-        {"center_x": -0.16, "center_y": 1.04, "scale": 0.05, "description": "Спираль в верхней части"},
-        {"center_x": -0.16016, "center_y": 1.03756, "scale": 0.0005, "description": "Глубокое приближение к спирали"},
-        
-        {"center_x": 0.35, "center_y": 0.05, "scale": 0.2, "description": "Часть хвоста"}
-    ]
+print(f'\nТекущие границы: Re от {xmin_default} до {xmax_default}, Im от {ymin_default} до {ymax_default}')
+print('Хотите изменить границы для приближения? (y/n, по умолчанию n):')
+change_bounds = input().strip().lower()
 
-    for view in mandelbrot_views:
-        x_c, y_c, sc = view["center_x"], view["center_y"], view["scale"]
-        desc = view["description"]
-        
-        print(f"Генерирую '{desc}'")
-        for max_iter in max_iterations_list:
-            print(f"   Max Iterations={max_iter}, Scale={sc}")
-            mandelbrot_img = create_mandelbrot_image(x_c, y_c, sc, width, height, max_iter)
-            plot_fractal(mandelbrot_img, f"Множество Мандельброта: {desc}", x_c, y_c, sc, max_iter)
+current_xmin = xmin_default
+current_xmax = xmax_default
+current_ymin = ymin_default
+current_ymax = ymax_default
 
-    print("Программа завершена")
+if change_bounds == 'y':
+    print(f'Введите Re(c) min (по умолчанию {xmin_default}):')
+    xmin_input = input()
+    current_xmin = xmin_default if len(xmin_input) == 0 else float(xmin_input)
+
+    print(f'Введите Re(c) max (по умолчанию {xmax_default}):')
+    xmax_input = input()
+    current_xmax = xmax_default if len(xmax_input) == 0 else float(xmax_input)
+
+    print(f'Введите Im(c) min (по умолчанию {ymin_default}):')
+    ymin_input = input()
+    current_ymin = ymin_default if len(ymin_input) == 0 else float(ymin_input)
+
+    print(f'Введите Im(c) max (по умолчанию {ymax_default}):')
+    ymax_input = input()
+    current_ymax = ymax_default if len(ymax_input) == 0 else float(ymax_input)
+
+plot_mandelbrot_fractal(points_x=n_points_x, points_y=n_points_y, 
+                        domain=(current_xmin, current_xmax, current_ymin, current_ymax), 
+                        iters=n_iter, escape_r=escape_radius)
+
+print('Программа завершена.')

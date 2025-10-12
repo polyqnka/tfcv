@@ -1,62 +1,77 @@
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap 
 
-def tricorn_point(c, max_iter, escape_radius=2):
-    z = 0 + 0j
+
+n_iter = 200
+xmin = -2.0 
+xmax = 2.0
+n_points_x = 500 
+ymin = -2.0
+ymax = 2.0
+n_points_y = 500 
+escape_radius = 2.0 
+C_default = complex(0.0, 0.0) 
+
+colors_list = ['#440154', '#472175', '#3E4989', '#31688E', '#26828E', 
+               '#1F9E89', '#35B779', '#6DCD59', '#B4DE2C', '#FDE725']
+cmap_tricorn = ListedColormap(colors_list)
+
+
+def build_tricorn_fractal(c: complex, max_iter: int, escape_radius: float) -> int:
+
+    z = 0 + 0j 
     for i in range(max_iter):
         z = np.conj(z)**2 + c 
         if abs(z) > escape_radius:
             return i
     return max_iter
 
-def create_tricorn_image(x_center, y_center, scale, width, height, max_iter, escape_radius=2):
-    img = np.zeros((height, width))
+
+def plot_tricorn_fractal(c_param: complex, points_x: int, points_y: int, 
+                         domain: tuple, iters: int, escape_r: float) -> None:
+
+    m = np.zeros((points_y, points_x)) 
     
-    x_min = x_center - scale * 1.5 
-    x_max = x_center + scale * 1.5
-    y_min = y_center - scale * 1.5
-    y_max = y_center + scale * 1.5
+    xmin, xmax, ymin, ymax = domain
 
-    for row in range(height):
-        for col in range(width):
-            real_c = x_min + (col / width) * (x_max - x_min)
-            imag_c = y_min + (row / height) * (y_max - y_min)
-            c = complex(real_c, imag_c)
+    X_points = np.linspace(xmin, xmax, points_x)
+    Y_points = np.linspace(ymin, ymax, points_y)
+    
+    for iy, y in enumerate(Y_points): 
+        for ix, x in enumerate(X_points): 
             
-            iterations = tricorn_point(c, max_iter, escape_radius)
-            img[row, col] = iterations
-    return img
+            c_for_pixel = x + y*1j 
+            
+            iterations = build_tricorn_fractal(c_for_pixel, iters, escape_r)
+            m[iy, ix] = iterations 
 
-def plot_fractal(img, title, x_center, y_center, scale, max_iter):
     plt.figure(figsize=(10, 8))
-    plt.imshow(img, cmap='twilight_shifted', origin='lower',
-               extent=[x_center - scale * 1.5, x_center + scale * 1.5, 
-                       y_center - scale * 1.5, y_center + scale * 1.5])
+    
+    plt.imshow(m, cmap=cmap_tricorn, origin='lower', extent=[xmin, xmax, ymin, ymax],
+               vmin=0, vmax=iters) 
     plt.colorbar(label='Количество итераций до "убегания"')
-    plt.title(f"{title}\nCenter=({x_center:.4f}, {y_center:.4f}), Scale={scale}, Max Iterations={max_iter}")
+    plt.title(f"Фрактал Трикорн (Max Iterations={iters}, Escape Radius={escape_r})")
     plt.xlabel('Re(c)')
     plt.ylabel('Im(c)')
+    plt.axis('on') 
     plt.tight_layout()
     plt.show()
 
-if __name__ == "__main__":
-    width, height = 800, 800 
-    
-    max_iterations_list = [50, 150, 300]
 
-    tricorn_views = [
-        {"center_x": 0.0, "center_y": 0.0, "scale": 1.0, "description": "Полное множество Тринити"},
-        
-    ]
 
-    for view in tricorn_views:
-        x_c, y_c, sc = view["center_x"], view["center_y"], view["scale"]
-        desc = view["description"]
-        
-        print(f"'{desc}'")
-        for max_iter in max_iterations_list:
-            print(f"   Max Iterations={max_iter}, Scale={sc}")
-            tricorn_img = create_tricorn_image(x_c, y_c, sc, width, height, max_iter)
-            plot_fractal(tricorn_img, f"Фрактал Трикорн: {desc}", x_c, y_c, sc, max_iter)
+print('Настройка параметров для Трикорна:')
 
-    print("Генерация всех визуализаций фрактала Трикорн завершена.")
+
+print('Введите максимальное количество итераций (по умолчанию 200):')
+n_iter_input = input()
+n_iter = n_iter if len(n_iter_input) == 0 else int(n_iter_input)
+
+print('Введите радиус убегания R (по умолчанию 2.0):')
+escape_r_input = input()
+escape_radius = escape_radius if len(escape_r_input) == 0 else float(escape_r_input)
+
+plot_tricorn_fractal(C_default, points_x=n_points_x, points_y=n_points_y, 
+                     domain=(xmin, xmax, ymin, ymax), iters=n_iter, escape_r=escape_radius)
+
+print('Программа завершена.')
