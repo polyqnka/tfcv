@@ -54,35 +54,6 @@ def plot_mandelbrot_fractal(points_x: int, points_y: int,
     plt.show()
 
 
-
-# 1. Полный вид
-plot_mandelbrot_fractal(points_x=n_points_x, points_y=n_points_y, 
-                       domain=(-3.2, 1.8, -1.333, 1.333), 
-                       iters=100, escape_r=escape_radius_default)
-
-# 2. "Усики"
-plot_mandelbrot_fractal(points_x=n_points_x, points_y=n_points_y, 
-                       domain=(-0.78, -0.74, 0.064, 0.104), 
-                       iters=500, escape_r=escape_radius_default)
-
-# 3. "Морской конёк"
-plot_mandelbrot_fractal(points_x=n_points_x, points_y=n_points_y, 
-                       domain=(-0.7454, -0.7446, 0.1046, 0.1054), 
-                       iters=1000, escape_r=escape_radius_default)
-
-# 4. Долина
-plot_mandelbrot_fractal(points_x=n_points_x, points_y=n_points_y, 
-                       domain=(0.273, 0.277, -0.007, 0.007), 
-                       iters=300, escape_r=escape_radius_default)
-
-# 5. Граница
-plot_mandelbrot_fractal(points_x=n_points_x, points_y=n_points_y, 
-                       domain=(-1.2522, -1.2518, 0.0448, 0.0452), 
-                       iters=1500, escape_r=escape_radius_default)
-
-
-
-
 print('Настройка параметров для множества Мандельброта:')
 
 print(f'Введите максимальное количество итераций (по умолчанию {n_iter_default}):')
